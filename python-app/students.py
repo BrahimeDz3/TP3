@@ -32,5 +32,10 @@ def get_student(conn, student_id):
 
 
 def average_grade(conn):
-    """Retourne la moyenne des notes."""
-    raise NotImplementedError
+    """Retourne la moyenne des notes, ou None si la table est vide."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT AVG(grade) FROM students")
+        average = cur.fetchone()[0]
+    if average is None:
+        return None
+    return float(average)
