@@ -5,6 +5,9 @@ on: [push, pull_request]
 jobs:
   python:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -12,10 +15,10 @@ jobs:
       - name: Préparer la base de données
         run: bash db/setup.sh
 
-      - name: Installer Python 3.12
+      - name: Installer Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
 
       - name: Installer les dépendances
         working-directory: python-app
@@ -88,3 +91,25 @@ jobs:
       - name: Lancer les tests
         working-directory: php-app
         run: vendor/bin/phpunit tests
+
+  # Se lance uniquement si les 4 jobs de tests ont réussi
+  build:
+    needs: [python, node, java, php]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Construire
+        run: echo "Tous les tests ont réussi, construction de l'application"
+
+  # Se lance après build, uniquement sur la branche main
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déployer
+        run: echo "Déploiement en cours"
+
+      - name: Vérifier le secret sans l'afficher
+        env:
+          TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: test -n "$TOKEN" && echo "Token présent"
